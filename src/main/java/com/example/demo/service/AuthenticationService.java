@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 import org.springframework.http.ResponseCookie;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.example.demo.dto.LoginRequest;
@@ -32,6 +33,7 @@ public class AuthenticationService {
     private final ClientRepository clientRepository;
     private final SupplierRepository supplierRepository;
     private static final int MAX_AGE = 3600;
+    private final PasswordEncoder passwordEncoder;
 
     public ResponseCookie authenticate(LoginRequest loginRequest) {
         this.validateLoginRequestFields(loginRequest);
@@ -57,7 +59,7 @@ public class AuthenticationService {
             try {this.clientRepository.save(new Client(
                 signinRequest.name(), 
                 signinRequest.email(), 
-                signinRequest.password(), 
+                this.passwordEncoder.encode(signinRequest.password()), 
                 signinRequest.role(), 
                 new Date(System.currentTimeMillis()),  
                 signinRequest.address(),
@@ -71,7 +73,7 @@ public class AuthenticationService {
             try {this.supplierRepository.save(new Supplier(
                 signinRequest.name(), 
                 signinRequest.email(), 
-                signinRequest.password(), 
+                this.passwordEncoder.encode(signinRequest.password()), 
                 signinRequest.role(), 
                 new Date(System.currentTimeMillis()),  
                 signinRequest.address(),
@@ -115,16 +117,16 @@ public class AuthenticationService {
     private Role validateCredentials(LoginRequest loginRequest) {
         Optional<Client> client = this.clientRepository.findByName(loginRequest.name());
         Optional<Supplier> supplier = this.supplierRepository.findByName(loginRequest.name());
-        
+
         if(client.isPresent()) {
-            if(!client.get().getPassword().equals(loginRequest.password())) {
-                log.error("Invalid password: {}", loginRequest.password());
+            if(!this.passwordEncoder.matches(loginRequest.password(), client.get().getPassword())) {
+                log.error("Invalid password for client ", loginRequest.name());
                 throw new InvalidCredentialsException("Invalid password for user " + loginRequest.name());
             }
             return Role.ROLE_CLIENT;
         } else if(supplier.isPresent()) {
-            if(!supplier.get().getPassword().equals(loginRequest.password())) {
-                log.error("Invalid password: {}", loginRequest.password());
+            if(!this.passwordEncoder.matches(loginRequest.password(), supplier.get().getPassword())) {
+                log.error("Invalid password for client ", loginRequest.name());
                 throw new InvalidCredentialsException("Invalid password for user " + loginRequest.name());
             }
             return Role.ROLE_SUPPLIER;
@@ -132,6 +134,27 @@ public class AuthenticationService {
             return null;
         }
     }
+
+    // private Role validateCredentials(LoginRequest loginRequest) {
+    //     Optional<Client> client = this.clientRepository.findByName(loginRequest.name());
+    //     Optional<Supplier> supplier = this.supplierRepository.findByName(loginRequest.name());
+        
+    //     if(client.isPresent()) {
+    //         if(!client.get().getPassword().equals(loginRequest.password())) {
+    //             log.error("Invalid password: {}", loginRequest.password());
+    //             throw new InvalidCredentialsException("Invalid password for user " + loginRequest.name());
+    //         }
+    //         return Role.ROLE_CLIENT;
+    //     } else if(supplier.isPresent()) {
+    //         if(!supplier.get().getPassword().equals(loginRequest.password())) {
+    //             log.error("Invalid password: {}", loginRequest.password());
+    //             throw new InvalidCredentialsException("Invalid password for user " + loginRequest.name());
+    //         }
+    //         return Role.ROLE_SUPPLIER;
+    //     } else {
+    //         return null;
+    //     }
+    // }
 
     private void validateLoginRequestFields(LoginRequest loginRequest) {
         Objects.requireNonNull(loginRequest, "Username and password cannot be null");

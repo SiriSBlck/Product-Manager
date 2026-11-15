@@ -2,8 +2,10 @@ package com.example.demo.controller;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.example.demo.dto.LoginRequest;
 import com.example.demo.dto.SigninRequest;
@@ -14,14 +16,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-
-@Controller
-@RequiredArgsConstructor
+@RestController
 @RequestMapping
+@RequiredArgsConstructor 
 public class AuthenticationController {
 
     private final AuthenticationService authenticationService;
-    
+
     @PostMapping("/login")
     public ResponseEntity<Void> authenticateUser(@RequestBody LoginRequest loginRequest) {
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, this.authenticationService.authenticate(loginRequest).toString()).build();
